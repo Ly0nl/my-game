@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2025 by anonymous (http://jsbin.com/sivuferube/1/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobile Maze Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow: hidden;
+        }
+
+        .game-container {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #667eea;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 28px;
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #667eea;
+            margin-top: 5px;
+        }
+
+        #mazeContainer {
+            display: inline-block;
+            background-color: #f8f9fa;
+            padding: 10px;
+            border-radius: 10px;
+            margin: 0 auto 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .maze-row {
+            display: flex;
+            justify-content: center;
+        }
+
+        .cell {
+            width: 35px;
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 1px;
+            font-size: 20px;
+            border-radius: 5px;
+            transition: all 0.2s ease;
+        }
+
+        .wall {
+            background-color: #2c3e50;
+        }
+
+        .path {
+            background-color: #ecf0f1;
+        }
+
+        .player {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+            animation: pulse 1s infinite;
+        }
+
+        .exit {
+            background: linear-gradient(135deg, #ff9800, #f57c00);
+            animation: glow 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(255, 152, 0, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(255, 152, 0, 0.8); }
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            max-width: 250px;
+            margin: 0 auto 20px;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 32px;
+            padding: 20px;
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .control-btn:active {
+            transform: scale(0.95);
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.4);
+        }
+
+        .control-btn:nth-child(1) {
+            grid-column: 2;
+        }
+
+        .control-btn:nth-child(2) {
+            grid-column: 1;
+        }
+
+        .control-btn:nth-child(3) {
+            grid-column: 2;
+        }
+
+        .control-btn:nth-child(4) {
+            grid-column: 3;
+        }
+
+        .restart-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            font-size: 18px;
+            padding: 15px;
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 0 4px 15px rgba(245, 87, 108, 0.4);
+            transition: all 0.2s ease;
+            font-weight: bold;
+        }
+
+        .restart-btn:active {
+            transform: scale(0.98);
+        }
+
+        .win-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 50px rgba(0,0,0,0.5);
+            text-align: center;
+            z-index: 1000;
+            display: none;
+        }
+
+        .win-message.show {
+            display: block;
+            animation: bounceIn 0.5s;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: translate(-50%, -50%) scale(0); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        .win-message h2 {
+            color: #667eea;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .win-message p {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 400px) {
+            .cell {
+                width: 30px;
+                height: 30px;
+                font-size: 18px;
+            }
+
+            h1 {
+                font-size: 24px;
+            }
+
+            .control-btn {
+                font-size: 28px;
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>🎮 Maze Quest</h1>
+
+        <div class="stats">
+            <div class="stat-item">
+                <div class="stat-label">Moves</div>
+                <div class="stat-value" id="moves">0</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Best</div>
+                <div class="stat-value" id="best">--</div>
+            </div>
+        </div>
+
+        <div id="mazeContainer"></div>
+
+        <div class="controls">
+            <button class="control-btn" onclick="movePlayer('up')">⬆️</button>
+            <button class="control-btn" onclick="movePlayer('left')">⬅️</button>
+            <button class="control-btn" onclick="movePlayer('down')">⬇️</button>
+            <button class="control-btn" onclick="movePlayer('right')">➡️</button>
+        </div>
+
+    </div>
+
+    <div class="win-message" id="winMessage">
+        <h2>🎉 You Won!</h2>
+        <p id="winText">Completed in 0 moves!</p>
+        <button class="restart-btn" onclick="closeWinMessage()">Play Again</button>
+    </div>
+
+    <script>
+        var maze = [
+            [1, 1, 1, 1, 1, 1, 1, 1, 1],
+            [1, 2, 0, 0, 1, 0, 0, 0, 1],
+            [1, 1, 1, 0, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 1, 0, 1],
+            [1, 0, 1, 1, 1, 0, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 0, 1],
+            [1, 0, 1, 1, 1, 1, 1, 0, 1],
+            [1, 0, 0, 0, 0, 0, 0, 3, 1],
+            [1, 1, 1, 1, 1, 1, 1, 1, 1]
+        ];
+
+        var playerRow = 1;
+        var playerCol = 1;
+        var moves = 0;
+        var gameWon = false;
+        var bestScore = null;
+
+        function loadBestScore() {
+            var saved = parseInt(document.getElementById('best').textContent);
+            if (!isNaN(saved)) {
+                bestScore = saved;
+            }
+        }
+
+        function drawMaze() {
+            var container = document.getElementById('mazeContainer');
+            container.innerHTML = '';
+
+            for (var row = 0; row < maze.length; row++) {
+                var rowDiv = document.createElement('div');
+                rowDiv.className = 'maze-row';
+
+                for (var col = 0; col < maze[row].length; col++) {
+                    var cell = document.createElement('div');
+                    cell.className = 'cell';
+
+                    if (row === playerRow && col === playerCol) {
+                        cell.className = 'cell player';
+                        cell.innerHTML = '🟢';
+                    }
+                    else if (maze[row][col] === 1) {
+                        cell.className = 'cell wall';
+                    }
+                    else if (maze[row][col] === 3) {
+                        cell.className = 'cell exit';
+                        cell.innerHTML = '🏁';
+                    }
+                    else {
+                        cell.className = 'cell path';
+                    }
+
+                    rowDiv.appendChild(cell);
+                }
+                container.appendChild(rowDiv);
+            }
+        }
+
+        function movePlayer(direction) {
+            if (gameWon) return;
+
+            var oldRow = playerRow;
+            var oldCol = playerCol;
+
+            if (direction === 'up') {
+                playerRow = playerRow - 1;
+            }
+            else if (direction === 'down') {
+                playerRow = playerRow + 1;
+            }
+            else if (direction === 'left') {
+                playerCol = playerCol - 1;
+            }
+            else if (direction === 'right') {
+                playerCol = playerCol + 1;
+            }
+
+            if (maze[playerRow][playerCol] === 1) {
+                playerRow = oldRow;
+                playerCol = oldCol;
+                if (navigator.vibrate) {
+                    navigator.vibrate(50);
+                }
+            }
+            else if (maze[playerRow][playerCol] === 3) {
+                gameWon = true;
+                moves++;
+                updateMoves();
+                drawMaze();
+                showWinMessage();
+                if (navigator.vibrate) {
+                    navigator.vibrate([100, 50, 100]);
+                }
+            }
+            else {
+                moves++;
+                updateMoves();
+            }
+
+            drawMaze();
+        }
+
+        function updateMoves() {
+            document.getElementById('moves').textContent = moves;
+        }
+
+        function showWinMessage() {
+            var winMsg = document.getElementById('winMessage');
+            var winText = document.getElementById('winText');
+            winText.textContent = 'Completed in ' + moves + ' moves!';
+            
+            if (bestScore === null || moves < bestScore) {
+                bestScore = moves;
+                document.getElementById('best').textContent = bestScore;
+                winText.textContent += ' 🏆 New Record!';
+            }
+            
+            winMsg.classList.add('show');
+            
+            alert('🎉 You Won!');
+            
+            if (window.AppInventor) {
+                window.AppInventor.setWebViewString('🎉 You Won!');
+            }
+        }
+
+        function closeWinMessage() {
+            document.getElementById('winMessage').classList.remove('show');
+            restartGame();
+        }
+
+        function restartGame() {
+            playerRow = 1;
+            playerCol = 1;
+            moves = 0;
+            gameWon = false;
+            updateMoves();
+            drawMaze();
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'w' || event.key === 'W' || event.key === 'ArrowUp') {
+                movePlayer('up');
+                event.preventDefault();
+            }
+            else if (event.key === 's' || event.key === 'S' || event.key === 'ArrowDown') {
+                movePlayer('down');
+                event.preventDefault();
+            }
+            else if (event.key === 'a' || event.key === 'A' || event.key === 'ArrowLeft') {
+                movePlayer('left');
+                event.preventDefault();
+            }
+            else if (event.key === 'd' || event.key === 'D' || event.key === 'ArrowRight') {
+                movePlayer('right');
+                event.preventDefault();
+            }
+        });
+
+        var touchStartX = 0;
+        var touchStartY = 0;
+
+        document.addEventListener('touchstart', function(e) {
+            touchStartX = e.touches[0].clientX;
+            touchStartY = e.touches[0].clientY;
+        });
+
+        document.addEventListener('touchend', function(e) {
+            if (!touchStartX || !touchStartY) return;
+
+            var touchEndX = e.changedTouches[0].clientX;
+            var touchEndY = e.changedTouches[0].clientY;
+
+            var diffX = touchStartX - touchEndX;
+            var diffY = touchStartY - touchEndY;
+
+            if (Math.abs(diffX) > Math.abs(diffY)) {
+                if (diffX > 30) {
+                    movePlayer('left');
+                } else if (diffX < -30) {
+                    movePlayer('right');
+                }
+            } else {
+                if (diffY > 30) {
+                    movePlayer('up');
+                } else if (diffY < -30) {
+                    movePlayer('down');
+                }
+            }
+
+            touchStartX = 0;
+            touchStartY = 0;
+        });
+
+        loadBestScore();
+        drawMaze();
+    </script>
+
+</body>
+</html>
